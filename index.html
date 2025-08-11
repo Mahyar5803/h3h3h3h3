@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudflare IP Checker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --text-color: #f0f0f0;
+            --primary-color: #4a6fa5;
+            --secondary-color: #3a5a78;
+            --card-bg: #2d2d2d;
+            --border-color: #444;
+            --success-color: #4CAF50;
+            --error-color: #f44336;
+            --warning-color: #FFC107;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f5f5f5;
+            --text-color: #333;
+            --primary-color: #5a8dee;
+            --secondary-color: #4a7bd8;
+            --card-bg: #ffffff;
+            --border-color: #ddd;
+            --success-color: #4CAF50;
+            --error-color: #f44336;
+            --warning-color: #FFC107;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .theme-toggle {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .theme-toggle:hover {
+            background: var(--secondary-color);
+        }
+
+        .controls {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .ip-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .ip-address {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            word-break: break-all;
+        }
+
+        .ping {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            color: white;
+        }
+
+        .ping-excellent {
+            background-color: var(--success-color);
+        }
+
+        .ping-good {
+            background-color: #5cb85c;
+        }
+
+        .ping-average {
+            background-color: var(--warning-color);
+        }
+
+        .ping-poor {
+            background-color: #f0ad4e;
+        }
+
+        .ping-bad {
+            background-color: var(--error-color);
+        }
+
+        .copy-btn {
+            background: var(--secondary-color);
+            margin-right: 5px;
+            padding: 5px 10px;
+            font-size: 0.9rem;
+        }
+
+        .copy-all-btn {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary-color);
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        .sort-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: var(--card-bg);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .sort-label {
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .sort-select {
+            padding: 8px;
+            border-radius: 4px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #b2bec3;
+        }
+
+        .status-scanning .status-dot {
+            background: var(--warning-color);
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-complete .status-dot {
+            background: var(--success-color);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.05); }
+            100% { opacity: 0.5; transform: scale(0.95); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .results {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-color);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            transform: translateX(200%);
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.error {
+            background: var(--error-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Cloudflare IP Checker</h1>
+            <button class="theme-toggle" id="themeToggle">
+                <i class="fas fa-moon"></i>
+            </button>
+        </header>
+
+        <div class="controls">
+            <div class="form-group">
+                <label for="ipCount">Number of IPs to check</label>
+                <input type="number" id="ipCount" min="1" max="50" value="10">
+            </div>
+            <div class="form-group">
+                <label for="maxPing">Maximum acceptable ping (ms)</label>
+                <input type="number" id="maxPing" min="1" value="500">
+            </div>
+            <button id="checkIps">Check IPs</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Checking IPs, please wait...</p>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="status status-scanning" id="statusIndicator">
+                <div class="status-dot"></div>
+                <span id="statusText">Scanning IPs...</span>
+            </div>
+        </div>
+
+        <div id="results-container" style="display: none;">
+            <div class="sort-controls">
+                <span class="sort-label">Sort by:</span>
+                <select class="sort-select" id="sortSelect">
+                    <option value="ping-asc">Ping (Low to High)</option>
+                    <option value="ping-desc">Ping (High to Low)</option>
+                    <option value="ip-asc">IP Address (A-Z)</option>
+                    <option value="ip-desc">IP Address (Z-A)</option>
+                </select>
+            </div>
+            <div class="results" id="results"></div>
+        </div>
+
+        <button class="copy-all-btn" id="copyAllBtn" style="display: none;">
+            <i class="fas fa-copy"></i> Copy All IPs
+        </button>
+
+        <div class="notification" id="notification">
+            <i class="fas fa-check-circle"></i>
+            <span id="notificationText">Copied to clipboard!</span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const themeToggle = document.getElementById('themeToggle');
+            const checkIpsBtn = document.getElementById('checkIps');
+            const loadingDiv = document.getElementById('loading');
+            const resultsContainer = document.getElementById('results-container');
+            const resultsDiv = document.getElementById('results');
+            const copyAllBtn = document.getElementById('copyAllBtn');
+            const sortSelect = document.getElementById('sortSelect');
+            const progressBar = document.getElementById('progressBar');
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const notification = document.getElementById('notification');
+            
+            // Cloudflare IP ranges (IPv4)
+            const cloudflareRanges = [
+                "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22",
+                "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18",
+                "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22",
+                "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+                "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22"
+            ];
+            
+            let currentResults = [];
+            let isScanning = false;
+            
+            // Set initial theme icon
+            updateThemeIcon();
+
+            // Theme toggle
+            themeToggle.addEventListener('click', function() {
+                const html = document.documentElement;
+                const currentTheme = html.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                html.setAttribute('data-theme', newTheme);
+                updateThemeIcon();
+            });
+
+            function updateThemeIcon() {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                const icon = themeToggle.querySelector('i');
+                if (currentTheme === 'dark') {
+                    icon.classList.remove('fa-sun');
+                    icon.classList.add('fa-moon');
+                } else {
+                    icon.classList.remove('fa-moon');
+                    icon.classList.add('fa-sun');
+                }
+            }
+
+            // Check IPs button click
+            checkIpsBtn.addEventListener('click', async function() {
+                if (isScanning) return;
+                
+                const ipCount = parseInt(document.getElementById('ipCount').value);
+                const maxPing = parseInt(document.getElementById('maxPing').value);
+                
+                if (!ipCount || !maxPing) {
+                    showNotification('Please fill in all fields', 'error');
+                    return;
+                }
+
+                // Show loading
+                isScanning = true;
+                checkIpsBtn.disabled = true;
+                loadingDiv.style.display = 'block';
+                resultsDiv.innerHTML = '';
+                copyAllBtn.style.display = 'none';
+                resultsContainer.style.display = 'none';
+                progressBar.style.width = '0%';
+                statusText.textContent = 'Generating IPs...';
+
+                // Generate random IPs from Cloudflare ranges
+                const ipsToTest = generateRandomIPs(ipCount * 3); // Generate extra to ensure we get enough
+                
+                // Test IPs
+                statusText.textContent = 'Testing IPs...';
+                currentResults = await testIPs(ipsToTest, maxPing, ipCount);
+                
+                // Display results
+                displayResults(currentResults);
+                loadingDiv.style.display = 'none';
+                resultsContainer.style.display = 'block';
+                isScanning = false;
+                checkIpsBtn.disabled = false;
+                
+                // Update status
+                statusIndicator.className = 'status status-complete';
+                statusText.textContent = `Scan complete! Found ${currentResults.length} IPs`;
+            });
+
+            // Generate random IPs from Cloudflare ranges
+            function generateRandomIPs(count) {
+                const ips = [];
+                for (let i = 0; i < count; i++) {
+                    const range = cloudflareRanges[Math.floor(Math.random() * cloudflareRanges.length)];
+                    ips.push(generateRandomIP(range));
+                }
+                return ips;
+            }
+
+            // Generate random IP from CIDR range
+            function generateRandomIP(cidr) {
+                const [base, bits] = cidr.split('/');
+                const mask = ~((1 << (32 - bits)) - 1);
+                const ipInt = base.split('.').reduce((acc, octet) => (acc << 8) + parseInt(octet), 0);
+                const randomIPInt = (ipInt & mask) | (Math.floor(Math.random() * ~mask) & ~mask);
+                
+                return [
+                    (randomIPInt >>> 24) & 255,
+                    (randomIPInt >>> 16) & 255,
+                    (randomIPInt >>> 8) & 255,
+                    randomIPInt & 255
+                ].join('.');
+            }
+
+            // Test IPs with real ping measurement
+            async function testIPs(ips, maxPing, maxResults) {
+                const validIPs = [];
+                let tested = 0;
+                
+                // Test IPs in batches to prevent browser freezing
+                const batchSize = 5;
+                for (let i = 0; i < ips.length; i += batchSize) {
+                    const batch = ips.slice(i, i + batchSize);
+                    const batchResults = await Promise.all(batch.map(ip => testIP(ip)));
+                    
+                    for (const result of batchResults) {
+                        tested++;
+                        progressBar.style.width = `${(tested / ips.length) * 100}%`;
+                        
+                        if (result.ping !== null && result.ping <= maxPing) {
+                            validIPs.push(result);
+                            statusText.textContent = `Testing IPs... (${validIPs.length}/${maxResults} found)`;
+                            
+                            if (validIPs.length >= maxResults) {
+                                return validIPs.sort((a, b) => a.ping - b.ping);
+                            }
+                        }
+                    }
+                }
+                
+                return validIPs.sort((a, b) => a.ping - b.ping);
+            }
+
+            // Test a single IP with real ping measurement
+            function testIP(ip) {
+                return new Promise((resolve) => {
+                    const start = performance.now();
+                    const img = new Image();
+                    
+                    img.onload = function() {
+                        const ping = Math.round(performance.now() - start);
+                        resolve({ ip, ping });
+                    };
+                    
+                    img.onerror = function() {
+                        resolve({ ip, ping: null });
+                    };
+                    
+                    // Use Cloudflare's trace endpoint for validation
+                    img.src = `https://${ip}/cdn-cgi/trace?${Math.random()}`;
+                    
+                    // Timeout after 2 seconds
+                    setTimeout(() => {
+                        img.src = '';
+                        resolve({ ip, ping: null });
+                    }, 2000);
+                });
+            }
+
+            // Sort select change
+            sortSelect.addEventListener('change', function() {
+                if (currentResults.length === 0) return;
+                
+                const sortValue = this.value;
+                let sortedResults = [...currentResults];
+                
+                switch(sortValue) {
+                    case 'ping-asc':
+                        sortedResults.sort((a, b) => a.ping - b.ping);
+                        break;
+                    case 'ping-desc':
+                        sortedResults.sort((a, b) => b.ping - a.ping);
+                        break;
+                    case 'ip-asc':
+                        sortedResults.sort((a, b) => a.ip.localeCompare(b.ip));
+                        break;
+                    case 'ip-desc':
+                        sortedResults.sort((a, b) => b.ip.localeCompare(a.ip));
+                        break;
+                }
+                
+                displayResults(sortedResults);
+            });
+
+            // Display results
+            function displayResults(ips) {
+                resultsDiv.innerHTML = '';
+                
+                if (ips.length === 0) {
+                    resultsDiv.innerHTML = '<p>No valid IPs found within the specified ping range.</p>';
+                    copyAllBtn.style.display = 'none';
+                    return;
+                }
+                
+                ips.forEach(({ ip, ping }) => {
+                    const card = document.createElement('div');
+                    card.className = 'ip-card';
+                    
+                    const ipEl = document.createElement('div');
+                    ipEl.className = 'ip-address';
+                    ipEl.textContent = ip;
+                    
+                    const pingEl = document.createElement('div');
+                    let pingClass = 'ping-bad';
+                    if (ping < 100) pingClass = 'ping-excellent';
+                    else if (ping < 150) pingClass = 'ping-good';
+                    else if (ping < 200) pingClass = 'ping-average';
+                    else if (ping < 300) pingClass = 'ping-poor';
+                    
+                    pingEl.className = `ping ${pingClass}`;
+                    pingEl.textContent = `${ping} ms`;
+                    
+                    const copyBtn = document.createElement('button');
+                    copyBtn.className = 'copy-btn';
+                    copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                    copyBtn.addEventListener('click', () => {
+                        copyToClipboard(ip);
+                    });
+                    
+                    card.appendChild(ipEl);
+                    card.appendChild(pingEl);
+                    card.appendChild(copyBtn);
+                    
+                    resultsDiv.appendChild(card);
+                });
+                
+                if (ips.length > 0) {
+                    copyAllBtn.style.display = 'flex';
+                }
+            }
+
+            // Copy to clipboard
+            function copyToClipboard(text) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showNotification('Copied to clipboard!');
+                }).catch(() => {
+                    showNotification('Failed to copy!', 'error');
+                });
+            }
+
+            // Copy all IPs button
+            copyAllBtn.addEventListener('click', function() {
+                const ipCards = document.querySelectorAll('.ip-address');
+                const allIPs = Array.from(ipCards).map(card => card.textContent).join('\n');
+                copyToClipboard(allIPs);
+            });
+
+            // Show notification
+            function showNotification(message, type = 'success') {
+                const notificationText = document.getElementById('notificationText');
+                
+                notification.className = `notification ${type === 'error' ? 'error' : ''}`;
+                notificationText.textContent = message;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
